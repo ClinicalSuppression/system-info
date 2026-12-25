@@ -1,7 +1,7 @@
 name: Build, Test, and Publish
 
 # Tag-push CI only: verifies the tag builds, tests pass, and the portable
-# framework-dependent x64 app publishes. Uploads an artifact for inspection.
+# framework-dependent x64 app publishes. The inspection package is available only when requested manually.
 # Releases are cut manually via the gh CLI (file naming, installer, notes).
 
 on:
@@ -9,6 +9,12 @@ on:
     tags:
       - 'v*.*.*'
   workflow_dispatch:
+    inputs:
+      upload_inspection_artifact:
+        description: Save the portable package for inspection (uses Actions storage)
+        type: boolean
+        required: false
+        default: false
 
 env:
   DOTNET_VERSION: '8.0.x'
@@ -41,7 +47,8 @@ jobs:
       - name: Publish executable (framework-dependent)
         run: dotnet publish ${{ env.PROJECT_NAME }}.csproj -c Release -r win-x64 --self-contained false -o publish-win-x64 -warnaserror
 
-      - name: Upload artifact
+      - name: Upload inspection artifact on request
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_inspection_artifact
         uses: actions/upload-artifact@v4
         with:
           name: SystemInfo-win-x64
